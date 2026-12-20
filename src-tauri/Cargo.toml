@@ -1,0 +1,22 @@
+[package]
+name = "arquivos-repetidos"
+version = "0.1.0"
+description = "Encontra arquivos duplicados e compara pastas por conteúdo"
+edition = "2021"
+license = "MIT"
+readme = "../README.md"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde = { version = "1", features = ["derive"] }
+sha2 = "0.10"
+walkdir = "2"
+rayon = "1"
+trash = "5"
+rusqlite = { version = "0.44", features = ["bundled"] }
+

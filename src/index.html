@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Arquivos Repetidos</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="main.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <nav>
+        <button class="aba ativa" data-painel="painel-duplicados">Análise de arquivos</button>
+        <button class="aba" data-painel="painel-comparar">Comparar pastas</button>
+      </nav>
+      <span class="espaco"></span>
+      <button id="abrir-config" class="icone" title="Configurações" aria-label="Configurações" aria-haspopup="dialog">
+        <!-- Ícone "settings" do Lucide (licença ISC) -->
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+    </header>
+
+    <main>
+      <!-- Busca de duplicados em uma pasta -->
+      <section id="painel-duplicados" class="painel">
+        <div class="linha">
+          <input id="dup-pasta" type="text" readonly placeholder="Escolha uma pasta…" />
+          <button data-escolher="dup-pasta">Escolher…</button>
+          <button id="dup-analisar" class="primario">Analisar</button>
+        </div>
+
+        <p id="dup-resumo" class="resumo"></p>
+
+        <div id="dup-acoes" class="linha" hidden>
+          <div class="segmentado" role="tablist" aria-label="O que mostrar">
+            <button data-visao="arquivos" role="tab" class="ativo">Arquivos <span id="cont-arquivos" class="contador"></span></button>
+            <button data-visao="pastas" role="tab" title="Pastas com exatamente o mesmo conteúdo">Pastas <span id="cont-pastas" class="contador"></span></button>
+            <button data-visao="parecidas" role="tab" title="Pastas com conteúdo parecido, mas não idêntico">Parecidas <span id="cont-parecidas" class="contador"></span></button>
+            <button data-visao="contidas" role="tab" title="Pastas cujo conteúdo inteiro existe em outra pasta">Contidas <span id="cont-contidas" class="contador"></span></button>
+          </div>
+          <button id="dup-marcar">Marcar todos exceto o primeiro</button>
+          <button id="dup-desmarcar">Desmarcar todos</button>
+          <span class="espaco"></span>
+          <button id="dup-lixeira" class="perigo">Mover selecionados para a lixeira</button>
+        </div>
+
+        <div class="resultado">
+          <aside id="dup-pastas" hidden>
+            <div class="pastas-cabecalho">
+              <strong>Pastas</strong>
+              <div class="pastas-acoes">
+                <button id="dup-atualizar" class="botao-pequeno" title="Analisar a pasta de novo (pega mudanças feitas fora do programa)">⟳ Atualizar</button>
+                <button id="dup-incluir-todas" class="botao-pequeno" title="Marcar todas as pastas de novo">Incluir todas</button>
+              </div>
+            </div>
+            <p class="dica">Desmarque uma pasta para tirá-la da análise.</p>
+            <div id="dup-arvore" role="tree"></div>
+          </aside>
+          <div class="coluna-lista">
+            <div id="dup-foco" class="barra-foco" hidden></div>
+            <div id="dup-lista" class="lista"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comparação entre duas pastas -->
+      <section id="painel-comparar" class="painel" hidden>
+        <div class="linha">
+          <label>A</label>
+          <input id="cmp-a" type="text" readonly placeholder="Pasta A…" />
+          <button data-escolher="cmp-a">Escolher…</button>
+        </div>
+        <div class="linha">
+          <label>B</label>
+          <input id="cmp-b" type="text" readonly placeholder="Pasta B…" />
+          <button data-escolher="cmp-b">Escolher…</button>
+          <button id="cmp-comparar" class="primario">Comparar</button>
+        </div>
+
+        <div id="cmp-resultado"></div>
+      </section>
+    </main>
+
+    <footer>
+      <progress id="progresso" value="0" max="1"></progress>
+      <span id="progresso-texto">Pronto.</span>
+    </footer>
+
+    <!-- Configurações (abre pela engrenagem). Salvar aplica; Cancelar, ✕ e Esc descartam. -->
+    <dialog id="config" class="modal" aria-labelledby="config-titulo">
+      <form id="config-form" method="dialog" novalidate>
+        <div class="dialogo-cabecalho">
+          <h2 id="config-titulo">Configurações</h2>
+          <button type="button" data-fechar class="icone" title="Fechar" aria-label="Fechar">✕</button>
+        </div>
+
+        <section class="config-secao">
+          <h3>Pastas parecidas</h3>
+          <label for="cfg-similaridade">Similaridade mínima</label>
+          <div class="config-entrada">
+            <input id="cfg-similaridade" type="number" min="0.1" max="100" step="any" inputmode="decimal" />
+            <span>%</span>
+          </div>
+          <p id="cfg-similaridade-erro" class="config-erro" hidden>Use um valor maior que 0 e no máximo 100.</p>
+          <p class="config-ajuda">
+            Duas pastas aparecem em “Parecidas” quando os arquivos em comum, divididos pelo total de arquivos
+            diferentes das duas, chegam a este valor. Arquivos são comparados por conteúdo. Padrão: 90%.
+          </p>
+        </section>
+
+        <section class="config-secao">
+          <h3>Cache de hashes</h3>
+          <label class="config-check">
+            <input id="cfg-usar-cache" type="checkbox" />
+            Usar cache nas análises
+          </label>
+          <p class="config-ajuda">
+            Reaproveita os hashes de arquivos que não mudaram desde a última análise. Desmarque para reler
+            tudo do disco (o cache continua sendo atualizado).
+          </p>
+          <div class="config-linha">
+            <span id="cache-info" class="config-ajuda"></span>
+            <button type="button" id="limpar-cache" class="botao-pequeno">Limpar cache</button>
+          </div>
+        </section>
+
+        <div class="dialogo-rodape">
+          <button type="button" data-fechar>Cancelar</button>
+          <button value="salvar" class="primario">Salvar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- Unir duas pastas numa nova (aba Comparar pastas). -->
+    <dialog id="dialogo-unir" class="modal" aria-labelledby="unir-titulo">
+      <form id="unir-form" method="dialog" novalidate>
+        <div class="dialogo-cabecalho">
+          <h2 id="unir-titulo">Unir em uma nova pasta</h2>
+          <button type="button" data-fechar class="icone" title="Fechar" aria-label="Fechar">✕</button>
+        </div>
+
+        <section class="config-secao">
+          <h3>Pastas que serão unidas e depois irão para a lixeira</h3>
+          <p class="config-ajuda unir-origem"><strong>A</strong> <span id="unir-a" class="caminho"></span></p>
+          <p class="config-ajuda unir-origem"><strong>B</strong> <span id="unir-b" class="caminho"></span></p>
+        </section>
+
+        <section class="config-secao">
+          <h3>Nova pasta</h3>
+          <label for="unir-local">Local</label>
+          <div class="config-entrada">
+            <input id="unir-local" type="text" readonly class="entrada-larga" />
+            <button type="button" id="unir-escolher">Escolher…</button>
+          </div>
+          <label for="unir-nome">Nome</label>
+          <div class="config-entrada">
+            <input id="unir-nome" type="text" class="entrada-larga" spellcheck="false" />
+          </div>
+          <p id="unir-erro" class="config-erro" hidden></p>
+          <p class="config-ajuda">Será criada: <span id="unir-previa" class="caminho"></span></p>
+        </section>
+
+        <div class="dialogo-rodape">
+          <button type="button" data-fechar>Cancelar</button>
+          <button value="unir" class="primario">Unir pastas</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

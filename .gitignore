@@ -1,0 +1,11 @@
+# Build do Cargo
+/target/
+
+# Gerado pelo tauri-build a cada compilação
+/src-tauri/gen/schemas/
+
+# Editores e sistema
+.idea/
+.vscode/
+*.swp
+.DS_Store
